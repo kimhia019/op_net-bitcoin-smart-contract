@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP_NET Analytics</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&family=Syne:wght@700;800&display=swap');
+
+  :root {
+    --bg: #ffffff;
+    --surface: #f9f9f8;
+    --surface2: #f3f2f0;
+    --border: #e8e6e2;
+    --border-strong: #d4d0ca;
+    --text: #111110;
+    --text-mid: #555450;
+    --text-light: #999790;
+    --coral: #f26b5b;
+    --coral-light: #fdf1ef;
+    --coral-mid: rgba(242,107,91,0.12);
+    --green: #2ea043;
+    --green-light: #f0faf3;
+    --red: #d73a3a;
+    --red-light: #fff0f0;
+    --amber: #c07a1a;
+    --amber-light: #fff8ee;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-size: 14px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .logo { font-family:'Syne',sans-serif; font-size:15px; font-weight:800; letter-spacing:0.04em; color:var(--text); }
+  .logo em { color:var(--coral); font-style:normal; }
+  .status-chip { display:flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--border); border-radius:100px; font-family:'DM Mono',monospace; font-size:11px; color:var(--text-mid); background:var(--surface); }
+  .live-dot { width:6px; height:6px; border-radius:50%; background:var(--coral); animation:breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+  .header-right { display:flex; align-items:center; gap:20px; }
+  .gas-label { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); }
+  .gas-val { font-family:'DM Mono',monospace; font-size:11px; color:var(--text); font-weight:500; }
+  .refresh-pill { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); border:1px solid var(--border); border-radius:100px; padding:3px 10px; }
+  .refresh-pill span { color:var(--coral); font-weight:500; }
+
+  /* ── Search Bar ── */
+  .search-section {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    position: sticky;
+    top: 56px;
+    z-index: 150;
+  }
+
+  .search-wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-field {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--text-light);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 16px 0 42px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .search-input::placeholder { color: var(--text-light); }
+
+  .search-input:focus {
+    border-color: var(--coral);
+    background: var(--bg);
+  }
+
+  .search-btn {
+    height: 42px;
+    padding: 0 22px;
+    background: var(--coral);
+    color: #fff;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .search-btn:hover { opacity: 0.88; }
+  .search-btn:active { opacity: 0.75; }
+
+  .search-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-light);
+    white-space: nowrap;
+  }
+
+  /* ── Address Results Overlay ── */
+  #addressPanel {
+    display: none;
+    background: var(--bg);
+    border-bottom: 3px solid var(--coral);
+    animation: slideDown 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  #addressPanel.visible { display: block; }
+
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .addr-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 32px 32px;
+  }
+
+  .addr-topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .addr-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .addr-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-light);
+  }
+
+  .addr-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 500;
+    word-break: break-all;
+  }
+
+  .addr-close {
+    background: none;
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .addr-close:hover { border-color: var(--coral); color: var(--coral); }
+
+  /* Score + Summary row */
+  .addr-summary {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+    align-items: start;
+  }
+
+  /* Security Score Card */
+  .score-card {
+    border: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    align-self: flex-start;
+  }
+
+  .score-ring-wrap {
+    position: relative;
+    width: 100px;
+    height: 100px;
+  }
+
+  .score-ring {
+    transform: rotate(-90deg);
+    width: 100%;
+    height: 100%;
+  }
+
+  .score-ring-bg {
+    fill: none;
+    stroke: var(--surface2);
+    stroke-width: 6;
+  }
+
+  .score-ring-fill {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1), stroke 0.4s;
+  }
+
+  .score-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: var(--text-light);
+    text-transform: uppercase;
+  }
+
+  .score-verdict {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .score-flags {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .score-flag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-mid);
+  }
+
+  .flag-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Stats mini-grid */
+  .addr-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    height: fit-content;
+  }
+
+  .addr-stat {
+    background: var(--bg);
+    padding: 16px 18px;
+  }
+
+  .addr-stat-label { font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-light); margin-bottom:8px; font-weight:500; }
+  .addr-stat-val { font-family:'Syne',sans-serif; font-size:22px; font-weight:700; color:var(--text); letter-spacing:-0.01em; }
+  .addr-stat-sub { font-family:'DM Mono',monospace; font-size:10px; color:var(--text-light); margin-top:4px; }
+  .addr-stat-val.coral { color:var(--coral); }
+  .addr-stat-val.green { color:var(--green); }
+
+  /* Timeline tabs */
+  .addr-tabs {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    width: fit-content;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .addr-tab {
+    padding: 7px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-light);
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    transition: all 0.15s;
+    background: var(--surface);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .addr-tab:last-child { border-right: none; }
+  .addr-tab:hover { background: var(--bg); color: var(--text-mid); }
+  .addr-tab.active { background: var(--coral); color: #fff; }
+
+  /* History table */
+  .history-wrap {
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .history-table thead th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+    background: var(--surface);
+  }
+
+  .history-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+
+  .history-table tbody tr:last-child { border-bottom: none; }
+  .history-table tbody tr:hover { background: var(--surface); }
+
+  .history-table td {
+    padding: 10px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mid);
+  }
+
+  .tx-direction {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .dir-in { background: var(--green-light); color: var(--green); }
+  .dir-out { background: var(--coral-light); color: var(--coral); }
+  .dir-self { background: var(--surface2); color: var(--text-mid); }
+  .dir-contract { background: rgba(99,102,241,0.08); color: #6366f1; }
+
+  .risk-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.04em;
+    border-radius: 2px;
+  }
+
+  .risk-low { background: var(--green-light); color: var(--green); }
+  .risk-med { background: var(--amber-light); color: var(--amber); }
+  .risk-high { background: var(--red-light); color: var(--red); }
+
+  .val-in { color: var(--green); }
+  .val-out { color: var(--coral); }
+  .val-neutral { color: var(--text); }
+
+  .mono-light { color: var(--text-light); }
+  .mono-dark { color: var(--text); font-weight: 500; }
+
+  /* ── Main dashboard ── */
+  main { max-width:1440px; margin:0 auto; padding:28px 32px 48px; }
+  .page-title { display:flex; align-items:baseline; gap:12px; margin-bottom:28px; }
+  .page-title h1 { font-family:'Syne',sans-serif; font-size:22px; font-weight:700; letter-spacing:-0.01em; }
+  .page-title .sub { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); letter-spacing:0.05em; }
+  .last-update { margin-left:auto; font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); }
+  .last-update span { color:var(--text-mid); }
+
+  .network-bar { display:flex; border:1px solid var(--border); margin-bottom:24px; overflow:hidden; }
+  .net-item { flex:1; padding:10px 16px; border-right:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+  .net-item:last-child { border-right:none; }
+  .net-dot { width:5px; height:5px; border-radius:50%; background:#2ea043; flex-shrink:0; }
+  .net-dot.orange { background:var(--coral); }
+  .net-key { font-family:'DM Mono',monospace; font-size:10px; color:var(--text-light); letter-spacing:0.05em; text-transform:uppercase; }
+  .net-val { margin-left:auto; font-family:'DM Mono',monospace; font-size:11px; color:var(--text); font-weight:500; }
+
+  .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:24px; }
+  .stat-card { background:var(--bg); padding:24px 24px 20px; }
+  .stat-card.featured { background:var(--coral); }
+  .stat-card.featured .stat-label { color:rgba(255,255,255,0.65); }
+  .stat-card.featured .stat-value { color:#fff; }
+  .stat-card.featured .stat-sub { color:rgba(255,255,255,0.55); }
+  .stat-label { font-size:11px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-light); margin-bottom:12px; }
+  .stat-value { font-family:'Syne',sans-serif; font-size:32px; font-weight:700; color:var(--text); line-height:1; margin-bottom:10px; letter-spacing:-0.02em; }
+  .stat-sub { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); line-height:1.5; }
+  .stat-sub .up { color:#2ea043; }
+  .stat-sub .coral { color:var(--coral); }
+
+  .panel { border:1px solid var(--border); background:var(--bg); }
+  .panel-header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--border); }
+  .panel-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:0.01em; }
+  .panel-tag { font-family:'DM Mono',monospace; font-size:10px; color:var(--text-light); letter-spacing:0.06em; text-transform:uppercase; }
+  .panel-body { padding:20px; }
+
+  .chart-grid { display:grid; grid-template-columns:3fr 2fr; gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:24px; }
+  .chart-grid .panel { border:none; background:var(--bg); }
+
+  .chart-legend { display:flex; gap:16px; align-items:center; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-family:'DM Mono',monospace; font-size:10px; color:var(--text-light); letter-spacing:0.04em; }
+  .legend-line { width:16px; height:2px; border-radius:1px; }
+
+  .mempool-section { padding:4px 0; }
+  .mempool-row { display:flex; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid var(--border); }
+  .mempool-row:last-child { border-bottom:none; }
+  .mempool-label { font-family:'DM Mono',monospace; font-size:10px; color:var(--text-light); letter-spacing:0.04em; width:64px; flex-shrink:0; text-transform:uppercase; }
+  .mempool-track { flex:1; height:3px; background:var(--surface2); }
+  .mempool-fill { height:100%; background:var(--coral); transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .mempool-fill.dim { background:var(--border-strong); }
+  .mempool-num { font-family:'DM Mono',monospace; font-size:11px; color:var(--text); width:48px; text-align:right; flex-shrink:0; }
+  .section-label { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.07em; text-transform:uppercase; color:var(--text-light); margin-bottom:12px; padding-top:16px; border-top:1px solid var(--border); margin-top:16px; }
+
+  .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:24px; }
+  .bottom-grid .panel { border:none; background:var(--bg); }
+
+  table { width:100%; border-collapse:collapse; }
+  thead th { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.07em; text-transform:uppercase; color:var(--text-light); padding:10px 20px; text-align:left; border-bottom:1px solid var(--border); font-weight:400; background:var(--surface); }
+  tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:var(--surface); }
+  tbody tr.new-row { animation:rowHighlight 1.2s ease-out; }
+  @keyframes rowHighlight { 0%{background:var(--coral-light)} 100%{background:transparent} }
+  td { padding:11px 20px; font-family:'DM Mono',monospace; font-size:11.5px; color:var(--text-mid); }
+  td.mono-dark2 { color:var(--text); }
+  td.mono-coral { color:var(--coral); }
+  td.mono-light2 { color:var(--text-light); font-size:11px; }
+
+  .badge { display:inline-block; padding:2px 7px; font-size:10px; font-family:'DM Mono',monospace; letter-spacing:0.04em; border-radius:2px; text-transform:uppercase; }
+  .badge-deploy { background:var(--coral-mid); color:var(--coral); }
+  .badge-call { background:var(--surface2); color:var(--text-mid); }
+  .badge-transfer { background:var(--surface2); color:var(--text-mid); }
+
+  .block-feed { display:flex; flex-direction:column; }
+  .block-row { display:grid; grid-template-columns:100px 1fr 80px 60px 64px; align-items:center; padding:12px 20px; border-bottom:1px solid var(--border); transition:background 0.15s; gap:12px; }
+  .block-row:last-child { border-bottom:none; }
+  .block-row:hover { background:var(--surface); }
+  .block-row.newest { animation:rowHighlight 1.2s ease-out; }
+  .block-num { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--text); }
+  .block-hash { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .block-txs { font-family:'DM Mono',monospace; font-size:11px; color:var(--coral); text-align:right; }
+  .block-size { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); text-align:right; }
+  .block-age { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-light); text-align:right; }
+
+  canvas { display:block; width:100%; }
+
+  /* Loading state */
+  .search-loading {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 24px 32px;
+    max-width: 1440px;
+    margin: 0 auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-light);
+  }
+
+  .search-loading.visible { display: flex; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--coral);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty / error */
+  .addr-empty {
+    padding: 32px;
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-light);
+  }
+
+  /* ── About Panel ── */
+  .about-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: calc(100% - 49px);
+    min-height: 200px;
+    gap: 20px;
+  }
+  .about-top { display: flex; flex-direction: column; gap: 14px; }
+  .about-logo-row { display: flex; align-items: center; gap: 12px; }
+  .about-icon {
+    width: 40px; height: 40px;
+    background: var(--coral);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .about-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px; font-weight: 800;
+    letter-spacing: 0.02em; color: var(--text);
+  }
+  .about-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; color: var(--text-light);
+    letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px;
+  }
+  .about-desc {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; color: var(--text-mid); line-height: 1.65;
+  }
+  .about-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .about-tag {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    padding: 4px 10px; border: 1px solid var(--border);
+    color: var(--text-light); letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .about-tag.about-tag-coral {
+    border-color: rgba(242,107,91,0.35); color: var(--coral);
+  }
+
+  /* ── Table scroll wrapper ── */
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── Mobile ── */
+  @media (max-width: 700px) {
+
+    /* Header: logo + live chip only, right side hidden */
+    header {
+      padding: 0 16px;
+      height: 52px;
+      gap: 8px;
+    }
+    .header-right { display: none; }
+
+    /* Search section */
+    .search-section { padding: 12px 16px; top: 52px; }
+    .search-wrap { flex-wrap: wrap; gap: 8px; }
+    .search-input {
+      height: 48px;
+      font-size: 16px; /* Prevents iOS auto-zoom on focus */
+    }
+    .search-btn {
+      height: 48px;
+      width: 100%;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+    .search-hint { display: none; }
+    .search-field { width: 100%; }
+
+    /* Loading */
+    .search-loading { padding: 16px; }
+
+    /* Address panel */
+    .addr-inner { padding: 20px 16px 24px; }
+    .addr-topbar { margin-bottom: 18px; }
+    .addr-value { font-size: 11px; }
+    .addr-close {
+      padding: 10px 18px;
+      font-size: 12px;
+      min-height: 44px;
+    }
+
+    /* Score + stats: stack vertically */
+    .addr-summary {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    /* Score card: go horizontal */
+    .score-card {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+    }
+    .score-card-label { width: 100%; margin-bottom: -8px; }
+    .score-ring-wrap { width: 80px; height: 80px; flex-shrink: 0; }
+    .score-num { font-size: 22px; }
+    .score-verdict { font-size: 15px; }
+    .score-flags { flex: 1; min-width: 160px; }
+
+    /* Addr stats: 2 columns */
+    .addr-stats { grid-template-columns: 1fr 1fr; }
+    .addr-stat-val { font-size: 18px; }
+
+    /* Filter tabs: scrollable row */
+    .addr-tabs {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-wrap: nowrap;
+    }
+    .addr-tab {
+      padding: 12px 16px;
+      font-size: 12px;
+      flex-shrink: 0;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* History table: horizontal scroll */
+    .history-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .history-table { min-width: 560px; }
+    .history-table thead th { padding: 10px 12px; }
+    .history-table td { padding: 10px 12px; }
+
+    /* Main */
+    main { padding: 20px 16px 40px; }
+    .page-title { flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+    .page-title h1 { font-size: 18px; }
+    .last-update { margin-left: 0; width: 100%; }
+
+    /* Network bar: 2-col grid */
+    .network-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+    .net-item {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      flex: none;
+    }
+    .net-item:nth-child(2n) { border-right: none; }
+    .net-item:nth-last-child(-n+2) { border-bottom: none; }
+
+    /* Stat cards: 2×2 */
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .stat-value { font-size: 24px; }
+    .stat-card { padding: 18px 16px 14px; }
+
+    /* Charts: stack */
+    .chart-grid {
+      grid-template-columns: 1fr;
+      background: transparent;
+      border: none;
+      gap: 12px;
+    }
+    .chart-grid .panel {
+      border: 1px solid var(--border);
+    }
+    /* Remove the "no left border" override on mobile */
+    .chart-grid .panel[style*="border-left:none"] {
+      border-left: 1px solid var(--border) !important;
+    }
+
+    /* Bottom grid: stack */
+    .bottom-grid {
+      grid-template-columns: 1fr;
+      background: transparent;
+      border: none;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .bottom-grid .panel { border: 1px solid var(--border); }
+    .bottom-grid .panel[style*="border-left:none"] {
+      border-left: 1px solid var(--border) !important;
+    }
+
+    /* Regular tables: horizontal scroll */
+    .panel table { min-width: 380px; }
+    .panel .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    thead th { padding: 10px 12px; }
+    td { padding: 10px 12px; font-size: 11px; }
+
+    /* Block rows: 2-line layout */
+    .block-row {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      padding: 12px 16px;
+      gap: 4px 12px;
+    }
+    .block-num { grid-column: 1; grid-row: 1; font-size: 13px; }
+    .block-txs { grid-column: 2; grid-row: 1; font-size: 12px; text-align: right; }
+    .block-hash { grid-column: 1; grid-row: 2; font-size: 10px; }
+    .block-age { grid-column: 2; grid-row: 2; text-align: right; display: block; }
+    .block-size { display: none; }
+
+    /* Panel header wrapping */
+    .panel-header { flex-wrap: wrap; gap: 6px; padding: 12px 16px; }
+    .chart-legend { order: 3; width: 100%; }
+  }
+
+  /* ── Tablet (701–1024px) ── */
+  @media (min-width: 701px) and (max-width: 1024px) {
+    header { padding: 0 20px; }
+    .gas-label { display: none; }
+
+    .search-section { padding: 12px 20px; }
+    .search-hint { display: none; }
+
+    main { padding: 24px 20px 40px; }
+    .addr-inner { padding: 24px 20px 28px; }
+
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .stat-value { font-size: 26px; }
+
+    .chart-grid { grid-template-columns: 1fr; background: transparent; border: none; gap: 12px; }
+    .chart-grid .panel { border: 1px solid var(--border); }
+    .chart-grid .panel[style*="border-left:none"] { border-left: 1px solid var(--border) !important; }
+
+    .bottom-grid { grid-template-columns: 1fr; background: transparent; border: none; gap: 12px; }
+    .bottom-grid .panel { border: 1px solid var(--border); }
+    .bottom-grid .panel[style*="border-left:none"] { border-left: 1px solid var(--border) !important; }
+
+    .addr-summary { grid-template-columns: 200px 1fr; }
+    .network-bar { overflow-x: auto; }
+
+    .history-wrap { overflow-x: auto; }
+    .history-table { min-width: 560px; }
+
+    .panel table { min-width: 400px; }
+    .panel .table-scroll { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">OP<em>_</em>NET</div>
+  <div class="status-chip"><div class="live-dot"></div>MAINNET · LIVE</div>
+  <div class="header-right">
+    <div class="gas-label">GAS&nbsp;<span class="gas-val" id="gasPrice">12.4 sat/vB</span></div>
+    <div class="refresh-pill">refresh in <span id="countdown">60</span>s</div>
+  </div>
+</header>
+
+<!-- ── Search Bar ── -->
+<div class="search-section">
+  <div class="search-wrap">
+    <div class="search-field">
+      <div class="search-icon">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <input
+        type="text"
+        class="search-input"
+        id="searchInput"
+        placeholder="Search by address — bc1q… or 0x… or contract address"
+        spellcheck="false"
+        autocomplete="off"
+      />
+    </div>
+    <button class="search-btn" id="searchBtn" onclick="doSearch()">LOOK UP</button>
+    <div class="search-hint">Press Enter ↵</div>
+  </div>
+</div>
+
+<!-- ── Loading indicator ── -->
+<div class="search-loading" id="searchLoading">
+  <div class="spinner"></div>
+  <span id="loadingText">Scanning address…</span>
+</div>
+
+<!-- ── Address Results Panel ── -->
+<div id="addressPanel">
+  <div class="addr-inner">
+
+    <!-- Top bar -->
+    <div class="addr-topbar">
+      <div class="addr-heading">
+        <div class="addr-label">Address Analysis</div>
+        <div class="addr-value" id="addrDisplay">—</div>
+      </div>
+      <button class="addr-close" onclick="closePanel()">✕ Close</button>
+    </div>
+
+    <!-- Score + stats -->
+    <div class="addr-summary">
+      <!-- Security Score -->
+      <div class="score-card">
+        <div class="score-card-label">Security Score</div>
+        <div class="score-ring-wrap">
+          <svg class="score-ring" viewBox="0 0 100 100">
+            <circle class="score-ring-bg" cx="50" cy="50" r="40"/>
+            <circle class="score-ring-fill" id="scoreRing" cx="50" cy="50" r="40"
+              stroke-dasharray="251.2"
+              stroke-dashoffset="251.2"/>
+          </svg>
+          <div class="score-center">
+            <div class="score-num" id="scoreNum">—</div>
+            <div class="score-label">/ 100</div>
+          </div>
+        </div>
+        <div class="score-verdict" id="scoreVerdict">—</div>
+        <div class="score-flags" id="scoreFlags"></div>
+      </div>
+
+      <!-- Address stats -->
+      <div class="addr-stats">
+        <div class="addr-stat">
+          <div class="addr-stat-label">Total Transactions</div>
+          <div class="addr-stat-val" id="addrTxTotal">—</div>
+          <div class="addr-stat-sub" id="addrTxSub">—</div>
+        </div>
+        <div class="addr-stat">
+          <div class="addr-stat-label">Total Received</div>
+          <div class="addr-stat-val green" id="addrReceived">—</div>
+          <div class="addr-stat-sub" id="addrReceivedSub">—</div>
+        </div>
+        <div class="addr-stat">
+          <div class="addr-stat-label">Total Sent</div>
+          <div class="addr-stat-val coral" id="addrSent">—</div>
+          <div class="addr-stat-sub" id="addrSentSub">—</div>
+        </div>
+        <div class="addr-stat">
+          <div class="addr-stat-label">Current Balance</div>
+          <div class="addr-stat-val" id="addrBalance">—</div>
+          <div class="addr-stat-sub" id="addrBalanceSub">BTC</div>
+        </div>
+        <div class="addr-stat">
+          <div class="addr-stat-label">First Seen</div>
+          <div class="addr-stat-val" style="font-size:16px;" id="addrFirst">—</div>
+          <div class="addr-stat-sub" id="addrFirstSub">—</div>
+        </div>
+        <div class="addr-stat">
+          <div class="addr-stat-label">Contract Calls</div>
+          <div class="addr-stat-val" id="addrCalls">—</div>
+          <div class="addr-stat-sub" id="addrCallsSub">interactions</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="addr-tabs" id="filterTabs">
+      <div class="addr-tab active" onclick="filterHistory('all', this)">All</div>
+      <div class="addr-tab" onclick="filterHistory('in', this)">Received</div>
+      <div class="addr-tab" onclick="filterHistory('out', this)">Sent</div>
+      <div class="addr-tab" onclick="filterHistory('contract', this)">Contracts</div>
+      <div class="addr-tab" onclick="filterHistory('flagged', this)">Flagged</div>
+    </div>
+
+    <div class="history-wrap">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>TX Hash</th>
+            <th>Direction</th>
+            <th>Counterparty</th>
+            <th>Amount</th>
+            <th>Block</th>
+            <th>Date / Time</th>
+            <th>Risk</th>
+          </tr>
+        </thead>
+        <tbody id="historyTable"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Main Dashboard ── -->
+<main>
+  <div class="page-title">
+    <h1>Network Overview</h1>
+    <div class="sub">// real-time analytics</div>
+    <div class="last-update">updated <span id="lastUpdate">—</span></div>
+  </div>
+
+  <div class="network-bar">
+    <div class="net-item"><div class="net-dot"></div><div class="net-key">Indexer</div><div class="net-val">Synced</div></div>
+    <div class="net-item"><div class="net-dot"></div><div class="net-key">RPC</div><div class="net-val">Healthy</div></div>
+    <div class="net-item"><div class="net-dot"></div><div class="net-key">P2P Peers</div><div class="net-val" id="peers">847</div></div>
+    <div class="net-item"><div class="net-dot orange"></div><div class="net-key">Mempool</div><div class="net-val">Active</div></div>
+    <div class="net-item"><div class="net-key">Avg Block Time</div><div class="net-val" id="blockTime">9.4s</div></div>
+    <div class="net-item"><div class="net-key">Hashrate</div><div class="net-val">682 EH/s</div></div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card featured">
+      <div class="stat-label">Block Height</div>
+      <div class="stat-value" id="blockHeight">—</div>
+      <div class="stat-sub">+<span id="blockDelta">2</span> blocks this minute</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">24h Transactions</div>
+      <div class="stat-value" id="txCount">—</div>
+      <div class="stat-sub"><span class="coral" id="txRate">—</span> tx/min &nbsp; <span class="up">↑ 14.2%</span> vs prior day</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Deployed Contracts</div>
+      <div class="stat-value" id="contractCount">—</div>
+      <div class="stat-sub"><span class="coral" id="todayContracts">—</span> today &nbsp; <span class="up">↑ 8.7%</span> vs yesterday</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Mempool Pending</div>
+      <div class="stat-value" id="mempoolCount">—</div>
+      <div class="stat-sub"><span class="coral" id="mempoolSize">—</span> MB &nbsp; filling</div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Transaction Volume</div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-line" style="background:var(--coral)"></div>Transactions</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--border-strong)"></div>Contract Calls</div>
+        </div>
+        <div class="panel-tag">24h · 10min</div>
+      </div>
+      <div class="panel-body">
+        <canvas id="txChart" height="120"></canvas>
+      </div>
+    </div>
+    <div class="panel" style="border-left:none">
+      <div class="panel-header">
+        <div class="panel-title">About OP_NET</div>
+        <div class="panel-tag">overview</div>
+      </div>
+      <div class="panel-body about-panel">
+        <div class="about-top">
+          <div class="about-logo-row">
+            <div class="about-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div>
+              <div class="about-name">OP_NET</div>
+              <div class="about-sub">Bitcoin Smart Contract Protocol</div>
+            </div>
+          </div>
+          <p class="about-desc">OP_NET is a trustless smart contract layer built directly on Bitcoin, enabling fully on-chain dApps without sidechains or bridges. It brings Ethereum-style programmability to the most secure and decentralized blockchain in existence — no compromise on custody, no wrapped assets, no trust assumptions.</p>
+          <p class="about-desc">What makes it remarkable: every contract execution is verifiable by any Bitcoin node, deployments are censorship-resistant, and developers write in AssemblyScript — a familiar TypeScript-like language compiling to lean WASM bytecode running natively on-chain.</p>
+        </div>
+        <div class="about-tags">
+          <span class="about-tag">Bitcoin L1</span>
+          <span class="about-tag">AssemblyScript</span>
+          <span class="about-tag">WASM</span>
+          <span class="about-tag about-tag-coral">Trustless</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Recent Transactions</div>
+        <div class="panel-tag">live feed</div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>TX Hash</th><th>Type</th><th>From</th><th>Value</th><th>Age</th></tr></thead>
+          <tbody id="txTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel" style="border-left:none">
+      <div class="panel-header">
+        <div class="panel-title">Contract Deployments</div>
+        <div class="panel-tag">recent</div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Contract Address</th><th>Deployer</th><th>Block</th><th>Time</th></tr></thead>
+          <tbody id="contractTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Recent Blocks</div>
+      <div class="panel-tag">real-time</div>
+    </div>
+    <div class="block-feed" id="blockFeed"></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ─── Utilities ───────────────────────────────────────────────────────────────
+const RNG = {
+  int: (a,b) => Math.floor(Math.random()*(b-a+1))+a,
+  float: (a,b,d=2) => +(Math.random()*(b-a)+a).toFixed(d),
+  hex: n => Array.from({length:n},()=>Math.floor(Math.random()*16).toString(16)).join(''),
+  choice: arr => arr[Math.floor(Math.random()*arr.length)],
+};
+const rAddr = () => 'bc1q'+RNG.hex(38);
+const rHash = () => '0x'+RNG.hex(64);
+const rShort = h => h.slice(0,10)+'…'+h.slice(-6);
+const fmt = n => n.toLocaleString();
+const timeAgo = s => s<60?s+'s ago':s<3600?Math.floor(s/60)+'m ago':Math.floor(s/3600)+'h ago';
+
+function formatDate(d) {
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' · '
+    +d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ─── Dashboard state ─────────────────────────────────────────────────────────
+let state = {
+  blockHeight:849234, txCount:247891, contractCount:18432, mempoolCount:3847,
+  txRate:41.2, gasPrice:12.4, txHistory:[], contracts:[], blocks:[],
+  chartLabels:[], chartTx:[], chartCalls:[]
+};
+
+const now = Date.now();
+for(let i=143;i>=0;i--){
+  const t=new Date(now-i*600000);
+  state.chartLabels.push(t.getHours().toString().padStart(2,'0')+':'+t.getMinutes().toString().padStart(2,'0'));
+  state.chartTx.push(RNG.int(800,4200));
+  state.chartCalls.push(RNG.int(200,1800));
+}
+for(let i=0;i<12;i++) state.txHistory.push({hash:rHash(),type:RNG.choice(['transfer','call','call','transfer','deploy']),from:rAddr(),value:RNG.float(0,5.2)+' BTC',age:RNG.int(5,600)});
+for(let i=0;i<8;i++) state.contracts.push({addr:rAddr(),deployer:rAddr(),block:state.blockHeight-RNG.int(1,200),ts:Date.now()-RNG.int(60,86400)*1000});
+for(let i=0;i<6;i++) state.blocks.push({num:state.blockHeight-i,hash:rHash(),txs:RNG.int(80,450),age:RNG.int(10*i,10*i+30),size:RNG.float(0.4,1.8)});
+
+// ─── Charts ──────────────────────────────────────────────────────────────────
+Chart.defaults.color='#999790';
+Chart.defaults.borderColor='#e8e6e2';
+Chart.defaults.font.family="'DM Mono',monospace";
+Chart.defaults.font.size=10;
+
+const txCtx = document.getElementById('txChart').getContext('2d');
+const txGrad = txCtx.createLinearGradient(0,0,0,180);
+txGrad.addColorStop(0,'rgba(242,107,91,0.12)');
+txGrad.addColorStop(1,'rgba(242,107,91,0)');
+
+const txChart = new Chart(txCtx,{type:'line',data:{labels:state.chartLabels.slice(-72),datasets:[{data:state.chartTx.slice(-72),borderColor:'#f26b5b',backgroundColor:txGrad,borderWidth:1.5,pointRadius:0,tension:0.4,fill:true},{data:state.chartCalls.slice(-72),borderColor:'#d4d0ca',backgroundColor:'transparent',borderWidth:1,pointRadius:0,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#e8e6e2',borderWidth:1,titleColor:'#111',bodyColor:'#555',titleFont:{family:"'Syne',sans-serif",size:12,weight:'700'},bodyFont:{family:"'DM Mono',monospace",size:11},padding:10}},scales:{x:{grid:{color:'rgba(232,230,226,0.8)'},ticks:{maxTicksLimit:8},border:{color:'#e8e6e2'}},y:{grid:{color:'rgba(232,230,226,0.8)'},border:{color:'#e8e6e2'}}}}});
+
+
+// ─── Dashboard rendering ─────────────────────────────────────────────────────
+function renderStats(){
+  document.getElementById('blockHeight').textContent=fmt(state.blockHeight);
+  document.getElementById('txCount').textContent=fmt(state.txCount);
+  document.getElementById('contractCount').textContent=fmt(state.contractCount);
+  document.getElementById('mempoolCount').textContent=fmt(state.mempoolCount);
+  document.getElementById('txRate').textContent=state.txRate.toFixed(1);
+  document.getElementById('mempoolSize').textContent=(state.mempoolCount*0.0012).toFixed(1);
+  document.getElementById('gasPrice').textContent=state.gasPrice+' sat/vB';
+  document.getElementById('todayContracts').textContent=fmt(RNG.int(40,120));
+  document.getElementById('blockTime').textContent=RNG.float(8,12,1)+'s';
+  document.getElementById('peers').textContent=fmt(RNG.int(840,860));
+  const t=new Date();
+  document.getElementById('lastUpdate').textContent=t.getHours().toString().padStart(2,'0')+':'+t.getMinutes().toString().padStart(2,'0')+':'+t.getSeconds().toString().padStart(2,'0');
+}
+function renderTxTable(highlight=false){
+  document.getElementById('txTable').innerHTML=state.txHistory.slice(0,10).map((tx,i)=>{
+    const b={transfer:'badge-transfer',call:'badge-call',deploy:'badge-deploy'}[tx.type]||'badge-call';
+    return`<tr class="${highlight&&i===0?'new-row':''}"><td class="mono-light2">${rShort(tx.hash)}</td><td><span class="badge ${b}">${tx.type}</span></td><td class="mono-light2">${rShort(tx.from)}</td><td class="mono-dark2">${tx.value}</td><td class="mono-light2">${timeAgo(tx.age)}</td></tr>`;
+  }).join('');
+}
+function renderContractTable(highlight=false){
+  document.getElementById('contractTable').innerHTML=state.contracts.slice(0,8).map((c,i)=>`<tr class="${highlight&&i===0?'new-row':''}"><td class="mono-coral" style="font-size:11px">${c.addr.slice(0,20)}…</td><td class="mono-light2" style="font-size:11px">${c.deployer.slice(0,14)}…</td><td class="mono-dark2">${fmt(c.block)}</td><td class="mono-light2">${timeAgo(Math.floor((Date.now()-c.ts)/1000))}</td></tr>`).join('');
+}
+function renderBlocks(){
+  document.getElementById('blockFeed').innerHTML=state.blocks.slice(0,6).map((b,i)=>`<div class="block-row ${i===0?'newest':''}"><div class="block-num">#${fmt(b.num)}</div><div class="block-hash">${rShort('0x'+RNG.hex(64))}</div><div class="block-txs">${b.txs} txs</div><div class="block-size">${b.size.toFixed(2)} MB</div><div class="block-age">${timeAgo(b.age)}</div></div>`).join('');
+}
+function updateChart(){
+  const t=new Date();
+  const label=t.getHours().toString().padStart(2,'0')+':'+t.getMinutes().toString().padStart(2,'0');
+  txChart.data.labels.push(label);
+  txChart.data.datasets[0].data.push(RNG.int(800,4200));
+  txChart.data.datasets[1].data.push(RNG.int(200,1800));
+  if(txChart.data.labels.length>72){txChart.data.labels.shift();txChart.data.datasets.forEach(d=>d.data.shift());}
+  txChart.update('none');
+}
+function tick(isRefresh=false){
+  state.blockHeight+=RNG.int(0,2);
+  state.txCount+=RNG.int(200,800);
+  state.mempoolCount=Math.max(500,state.mempoolCount+RNG.int(-300,400));
+  state.txRate=+Math.max(5,state.txRate+RNG.float(-2,2)).toFixed(1);
+  state.gasPrice=+Math.max(1,state.gasPrice+RNG.float(-1.5,1.5)).toFixed(1);
+  if(Math.random()<0.7){state.txHistory.unshift({hash:rHash(),type:RNG.choice(['transfer','transfer','call','call','deploy']),from:rAddr(),value:RNG.float(0,10)+' BTC',age:RNG.int(1,15)});if(state.txHistory.length>20)state.txHistory.pop();}
+  state.txHistory.forEach(tx=>tx.age+=RNG.int(3,10));
+  if(isRefresh||Math.random()<0.3){state.contractCount+=RNG.int(1,5);state.contracts.unshift({addr:rAddr(),deployer:rAddr(),block:state.blockHeight,ts:Date.now()});if(state.contracts.length>20)state.contracts.pop();}
+  if(Math.random()<0.4){state.blocks.unshift({num:state.blockHeight,hash:rHash(),txs:RNG.int(80,450),age:0,size:RNG.float(0.4,1.8)});state.blocks.forEach((b,i)=>{if(i>0)b.age+=RNG.int(8,12);});if(state.blocks.length>8)state.blocks.pop();}
+  renderStats();renderTxTable(isRefresh);renderContractTable(isRefresh&&Math.random()<0.3);renderBlocks();
+  if(isRefresh)updateChart();
+}
+let countdown=60;
+setInterval(()=>{countdown--;document.getElementById('countdown').textContent=countdown;if(countdown<=0){countdown=60;tick(true);}else tick(false);},1000);
+tick(true);
+
+// ─── Address Search ───────────────────────────────────────────────────────────
+
+// All generated history for current search
+let currentHistory = [];
+let currentFilter = 'all';
+
+// Keyboard shortcut
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter') doSearch();
+});
+
+function doSearch() {
+  const raw = document.getElementById('searchInput').value.trim();
+  if(!raw) return;
+
+  // Show loading
+  document.getElementById('addressPanel').classList.remove('visible');
+  document.getElementById('searchLoading').classList.add('visible');
+  document.getElementById('loadingText').textContent = 'Scanning ' + raw.slice(0,14) + '…';
+
+  setTimeout(() => {
+    document.getElementById('searchLoading').classList.remove('visible');
+    renderAddressPanel(raw);
+    document.getElementById('addressPanel').classList.add('visible');
+    document.getElementById('addressPanel').scrollIntoView({behavior:'smooth', block:'start'});
+  }, 900 + Math.random()*400);
+}
+
+function closePanel() {
+  document.getElementById('addressPanel').classList.remove('visible');
+  document.getElementById('searchInput').value = '';
+}
+
+function generateAddressData(addr) {
+  // Deterministically seed from address string for repeatability feel
+  const seed = addr.split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  const rr = n => ((seed*n*2654435761)>>>0)%1000/1000;
+
+  const score = Math.round(40 + rr(7)*57); // 40–97
+  const txTotal = Math.floor(50 + rr(3)*2800);
+  const received = +(1.2 + rr(5)*85).toFixed(4);
+  const sent = +(received * (0.3 + rr(9)*0.65)).toFixed(4);
+  const balance = +(received - sent).toFixed(4);
+  const calls = Math.floor(rr(11)*400);
+  const daysAgo = Math.floor(60 + rr(13)*900);
+  const firstSeen = new Date(Date.now() - daysAgo*86400000);
+
+  // Security flags
+  const flags = [];
+  if(score < 50) { flags.push({text:'Linked to flagged addresses', color:'#d73a3a'}); }
+  if(score < 70) { flags.push({text:'High-frequency micro-txs detected', color:'#c07a1a'}); }
+  if(rr(17)>0.7) { flags.push({text:'Interacted with mixer contracts', color:'#d73a3a'}); }
+  if(rr(19)>0.5) { flags.push({text:'Multiple address clustering', color:'#c07a1a'}); }
+  if(score >= 70) { flags.push({text:'No known malicious interactions', color:'#2ea043'}); }
+  if(score >= 85) { flags.push({text:'Consistent tx patterns', color:'#2ea043'}); }
+
+  // Generate tx history
+  const history = [];
+  const types = ['in','out','out','in','contract','in','out','contract'];
+  const riskLevels = score > 75 ? ['low','low','low','med'] : score > 55 ? ['low','med','med','high'] : ['med','high','high','high'];
+  for(let i=0;i<28;i++) {
+    const dir = types[i%types.length];
+    const dAgo = i*RNG.int(1,3)*3600 + RNG.int(0,3600);
+    const date = new Date(Date.now() - dAgo*1000);
+    const risk = riskLevels[Math.floor(rr(i+23)*riskLevels.length)];
+    const amount = +(0.001 + rr(i+31)*4.5).toFixed(4);
+    history.push({
+      hash: rHash(),
+      dir,
+      counterparty: dir === 'contract' ? '0x'+RNG.hex(40) : rAddr(),
+      amount: amount + ' BTC',
+      amountDir: dir,
+      block: state.blockHeight - i*6 - RNG.int(0,5),
+      date,
+      risk,
+    });
+  }
+
+  return { score, txTotal, received, sent, balance, calls, firstSeen, daysAgo, flags, history };
+}
+
+function renderAddressPanel(addr) {
+  const data = generateAddressData(addr);
+  currentHistory = data.history;
+  currentFilter = 'all';
+
+  // Reset tab
+  document.querySelectorAll('.addr-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.addr-tab').classList.add('active');
+
+  document.getElementById('addrDisplay').textContent = addr;
+
+  // Score ring
+  const score = data.score;
+  const circ = 251.2;
+  const offset = circ - (score/100)*circ;
+  const ring = document.getElementById('scoreRing');
+  ring.style.strokeDashoffset = circ; // reset
+  const color = score >= 75 ? '#2ea043' : score >= 50 ? '#c07a1a' : '#d73a3a';
+  ring.style.stroke = color;
+  document.getElementById('scoreNum').style.color = color;
+  document.getElementById('scoreNum').textContent = score;
+
+  // Animate ring after small delay
+  setTimeout(() => { ring.style.strokeDashoffset = offset; }, 80);
+
+  const verdictText = score >= 80 ? 'Trusted' : score >= 65 ? 'Moderate Risk' : score >= 45 ? 'Elevated Risk' : 'High Risk';
+  const verdictColor = score >= 80 ? '#2ea043' : score >= 65 ? '#c07a1a' : '#d73a3a';
+  document.getElementById('scoreVerdict').textContent = verdictText;
+  document.getElementById('scoreVerdict').style.color = verdictColor;
+
+  document.getElementById('scoreFlags').innerHTML = data.flags.map(f =>
+    `<div class="score-flag"><div class="flag-dot" style="background:${f.color}"></div>${f.text}</div>`
+  ).join('');
+
+  // Stats
+  document.getElementById('addrTxTotal').textContent = fmt(data.txTotal);
+  document.getElementById('addrTxSub').textContent = 'all time';
+  document.getElementById('addrReceived').textContent = data.received.toFixed(4);
+  document.getElementById('addrReceivedSub').textContent = 'BTC received';
+  document.getElementById('addrSent').textContent = data.sent.toFixed(4);
+  document.getElementById('addrSentSub').textContent = 'BTC sent';
+  document.getElementById('addrBalance').textContent = data.balance.toFixed(4);
+  document.getElementById('addrFirst').textContent = data.firstSeen.toFullYear ? data.firstSeen.getFullYear() : formatDate(data.firstSeen).split(' · ')[0];
+  document.getElementById('addrFirstSub').textContent = data.daysAgo + ' days ago';
+  document.getElementById('addrCalls').textContent = fmt(data.calls);
+  document.getElementById('addrCallsSub').textContent = 'contract interactions';
+
+  renderHistory('all');
+}
+
+function filterHistory(filter, el) {
+  currentFilter = filter;
+  document.querySelectorAll('.addr-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory(filter);
+}
+
+function renderHistory(filter) {
+  let rows = currentHistory;
+  if(filter === 'in') rows = rows.filter(r=>r.dir==='in');
+  else if(filter === 'out') rows = rows.filter(r=>r.dir==='out');
+  else if(filter === 'contract') rows = rows.filter(r=>r.dir==='contract');
+  else if(filter === 'flagged') rows = rows.filter(r=>r.risk==='high'||r.risk==='med');
+
+  const dirMap = {
+    in: '<span class="tx-direction dir-in">↓ In</span>',
+    out: '<span class="tx-direction dir-out">↑ Out</span>',
+    contract: '<span class="tx-direction dir-contract">⬡ Contract</span>',
+  };
+  const riskMap = {
+    low: '<span class="risk-badge risk-low">Low</span>',
+    med: '<span class="risk-badge risk-med">Medium</span>',
+    high: '<span class="risk-badge risk-high">High</span>',
+  };
+  const valClass = {in:'val-in', out:'val-out', contract:'val-neutral'};
+
+  document.getElementById('historyTable').innerHTML = rows.length === 0
+    ? `<tr><td colspan="7" style="text-align:center;color:var(--text-light);padding:24px;">No transactions match this filter.</td></tr>`
+    : rows.map(r => `<tr>
+      <td class="mono-light">${rShort(r.hash)}</td>
+      <td>${dirMap[r.dir]||''}</td>
+      <td class="mono-light" style="font-size:11px">${r.counterparty.slice(0,18)}…</td>
+      <td class="${valClass[r.dir]||''}" style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500">${r.dir==='out'?'−':'+'} ${r.amount}</td>
+      <td class="mono-light">#${fmt(r.block)}</td>
+      <td class="mono-light" style="font-size:11px">${formatDate(r.date)}</td>
+      <td>${riskMap[r.risk]||''}</td>
+    </tr>`).join('');
+}
+</script>
+</body>
+</html>
